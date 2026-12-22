@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PharmaTrack | Sign In</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div class="login-wrapper">
+    <div class="login-card">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="brand-mark">PT</div>
+            <div>
+                <h1 class="h4 mb-0 fw-bold">PharmaTrack</h1>
+                <div class="text-muted small">Quality &amp; Compliance Portal</div>
+            </div>
+        </div>
+
+        <div id="loginError" class="alert alert-danger py-2 d-none" role="alert"></div>
+
+        <form id="loginForm" novalidate>
+            <div class="mb-3">
+                <label for="username" class="form-label fw-medium">Username</label>
+                <input type="text" class="form-control" id="username" name="username"
+                       placeholder="Enter username" autocomplete="username" required>
+            </div>
+            <div class="mb-4">
+                <label for="password" class="form-label fw-medium">Password</label>
+                <input type="password" class="form-control" id="password" name="password"
+                       placeholder="Enter password" autocomplete="current-password" required>
+            </div>
+            <button type="submit" id="loginBtn" class="btn btn-primary w-100 py-2 fw-medium">
+                Sign In
+            </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top text-center">
+            <div class="text-muted small mb-2">Demo Accounts</div>
+            <div class="d-flex justify-content-center gap-2">
+                <button type="button" id="fillAdminBtn" class="btn btn-outline-secondary btn-sm">
+                    Admin (admin)
+                </button>
+                <button type="button" id="fillInspectorBtn" class="btn btn-outline-secondary btn-sm">
+                    Inspector (inspector)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const form = document.getElementById('loginForm');
+        const errorBox = document.getElementById('loginError');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+
+        document.getElementById('fillAdminBtn').addEventListener('click', () => {
+            usernameInput.value = 'admin';
+            passwordInput.value = 'admin123';
+        });
+
+        document.getElementById('fillInspectorBtn').addEventListener('click', () => {
+            usernameInput.value = 'inspector';
+            passwordInput.value = 'inspector123';
+        });
+
+        fetch('/api/auth/me')
+            .then(res => {
+                if (res.ok) {
+                    window.location.href = '/index.html';
+                }
+            })
+            .catch(() => {});
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorBox.classList.add('d-none');
+
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+
+            if (!username || !password) {
+                errorBox.textContent = 'Please enter both username and password.';
+                errorBox.classList.remove('d-none');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (res.ok) {
+                    window.location.href = '/index.html';
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    errorBox.textContent = err.message || 'Invalid username or password.';
+                    errorBox.classList.remove('d-none');
+                }
+            } catch (err) {
+                errorBox.textContent = 'Unable to connect to the server. Please try again.';
+                errorBox.classList.remove('d-none');
+            }
+        });
+    })();
+</script>
+</body>
+</html>

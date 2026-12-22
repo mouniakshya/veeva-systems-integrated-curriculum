@@ -1,0 +1,64 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    environment {
+        BASE_URL = 'http://localhost:8085'
+        HEADLESS = 'true'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build & Unit Tests') {
+            steps {
+                script {
+                    if (isUnix()) {
+                        sh './mvnw clean package'
+                    } else {
+                        bat 'mvnw.cmd clean package'
+                    }
+                }
+            }
+        }
+
+        stage('Smoke Automation Suite') {
+            steps {
+                script {
+                    if (isUnix()) {
+                        sh './mvnw -pl pharmatrack-automation test -DsuiteXmlFile=testng-smoke.xml -DbaseUrl=${BASE_URL} -Dheadless=${HEADLESS}'
+                    } else {
+                        bat 'mvnw.cmd -pl pharmatrack-automation test -DsuiteXmlFile=testng-smoke.xml -DbaseUrl=%BASE_URL% -Dheadless=%HEADLESS%'
+                    }
+                }
+            }
+        }
+
+        stage('Full Regression & BDD Suite') {
+            steps {
+                script {
+                    if (isUnix()) {
+                        sh './mvnw -pl pharmatrack-automation test -DsuiteXmlFile=testng.xml -DbaseUrl=${BASE_URL} -Dheadless=${HEADLESS}'
+                    } else {
+                        bat 'mvnw.cmd -pl pharmatrack-automation test -DsuiteXmlFile=testng.xml -DbaseUrl=%BASE_URL% -Dheadless=%HEADLESS%'
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml'
+            archiveArtifacts artifacts: 'pharmatrack-automation/target/reports/**, pharmatrack-automation/target/cucumber-reports/**, pharmatrack-automation/target/screenshots/**', allowEmptyArchive: true
+        }
+    }
+}

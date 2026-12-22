@@ -1,0 +1,5 @@
+username,password,expectedSuccess,expectedMessage
+admin,admin123,true,
+inspector,inspector123,true,
+admin,wrongpass,false,Invalid username or password
+unknown,admin123,false,Invalid username or password
